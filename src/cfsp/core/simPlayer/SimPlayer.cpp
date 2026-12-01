@@ -94,8 +94,7 @@ void SimPlayer::onCreated(
     this->mDataDir             = base::utils::getSimplayerDataDir();
 
     sp.teleport(pos, dim);
-    sp.mPlayerRespawnPoint->mPlayerPosition = pos;
-    sp.mPlayerRespawnPoint->mDimension      = dim;
+    sp.setRespawnPosition(BlockPos{pos}, dim);
 
     if (lockUniqueId) this->mSaveData.uniqueId = sp.getOrCreateUniqueID().rawID;
     sp.setPlayerGameType(this->mSaveData.mGameType);
@@ -150,8 +149,7 @@ void SimPlayer::onSpawned(ServerPlayer& sp) {
 
     this->loadSpNbt();
     sp.teleport(sp.getFeetPos(), sp.getDimensionId());
-    sp.mPlayerRespawnPoint->mPlayerPosition = sp.getFeetPos();
-    sp.mPlayerRespawnPoint->mDimension      = sp.getDimensionId();
+    sp.setRespawnPosition(BlockPos{sp.getFeetPos()}, sp.getDimensionId());
     this->lookAt(sp.getHeadPos() + this->mSaveData.lookAtOffSet);
     sp.setPlayerGameType(this->mSaveData.mGameType);
 
