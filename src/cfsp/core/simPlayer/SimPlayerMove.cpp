@@ -33,6 +33,8 @@ base::OperateResult SimPlayer::tp(Vec3 pos, std::optional<int> dimId) {
     if (!this->mSimPlayer) [[unlikely]]
         return base::OperateResult::error("manager.error.loseSimplayer"_tr());
     if (!dimId.has_value()) dimId = this->mSimPlayer->getDimensionId();
+    // On BDS 1.26.60, ServerPlayer::teleport lands 1.62 blocks above its input only across dimensions.
+    // Compensate so the command's Y always denotes the feet, as with vanilla /tp.
     if (dimId.value() != this->mSimPlayer->getDimensionId()) pos.y -= 1.62f;
     this->mSimPlayer->teleport(pos, dimId.value());
     return base::OperateResult::success("manager.success.operate"_tr());

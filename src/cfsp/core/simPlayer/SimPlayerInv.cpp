@@ -53,7 +53,7 @@ base::OperateResult SimPlayer::drop(int times, int interval) {
             return false;
         if (this->mSimPlayer->drop(this->mSimPlayer->getSelectedItem(), 0)) [[likely]]
             this->mSimPlayer->setSelectedItem(ItemStack::EMPTY_ITEM());
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -78,7 +78,7 @@ base::OperateResult SimPlayer::dropInv(int times, int interval) {
             if (this->mSimPlayer->drop(this->mSimPlayer->getSelectedItem(), 0)) [[likely]]
                 this->mSimPlayer->setSelectedItem(ItemStack::EMPTY_ITEM());
         }
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }

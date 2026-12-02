@@ -36,8 +36,8 @@
             "funcUnabled": "This function is not enabled",
             "permissionDenied": "Insufficient permissions",
             "spHasExisted": "A SimulatedPlayer with the same name already exists",
-            "tooManyOnline": "Total online SimulatedPlayers has reached the limit",
-            "tooManyOnlinePerPlayer": "Your online SimulatedPlayer limit has been reached",
+            "tooManyOnline": "Total online SimulatedPlayers has reached the limit ({})",
+            "tooManyOnlinePerPlayer": "Your online SimulatedPlayer limit has been reached ({})",
             "tooManyOwnSp": "Your owned SimulatedPlayer limit has been reached",
             "tooManyOwnGroup": "Your owned SimulatedPlayer group limit has been reached",
             "groupHasExisted": "A SimulatedPlayer group with the same name already exists",
@@ -45,6 +45,8 @@
             "spNotExisted": "SimulatedPlayer does not exist",
             "spHasOffline": "SimulatedPlayer is already offline",
             "spIsAlive": "SimulatedPlayer is not dead",
+            "failToRespawn": "Failed to respawn SimulatedPlayer",
+            "includeIllegalChar": "Name contains invalid characters",
             "notEmpty": "Failed to delete SimulatedPlayer, {}'s inventory is not empty\nAdd \"true\" after the command to force deletion",
             "failToSave": "Failed to save NBT",
             "faileToSetFlying": "Failed to set flying state",
@@ -54,9 +56,11 @@
             "spIsBusy": "SimulatedPlayer is busy",
             "runcmd": "Error executing command for SimulatedPlayer",
             "selectNoFound": "Item not found in SimulatedPlayer's inventory",
-            "speedSmallerThan0": "Speed should not be less than 0",
+            "speedSmallerThan0": "Speed must be greater than 0",
             "groupNotExisted": "SimulatedPlayer group does not exist",
             "spNotExistedInGroup": "SimulatedPlayer not found in the group",
+            "spAlreadyInGroup": "SimulatedPlayer is already in the group",
+            "targetPlayerNotFound": "No matching online player found",
             "targetNotSingle": "Target object is not singular",
             "targetHasHadPerm": "Target already has this permission",
             "targetNotHavePerm": "Target does not have this permission",
@@ -74,7 +78,7 @@
         "info": {
             "onlineCount": "Online SimulatedPlayers: {}",
             "offlineCount": "Offline SimulatedPlayers: {}",
-            "groupCount": "SimulatedPlayer groups: {}",
+            "groupCount": "SimulatedPlayer groups: {}\n",
             "onlineCountPerplayer": "Your online SimulatedPlayers: {}",
             "offlineCountPerplayer": "Your offline SimulatedPlayers: {}",
             "onlineSp": "\nName: {}  Owner: {}  Coordinates: {}",
@@ -94,6 +98,12 @@
         }
     },
     "command": {
+        "error": {
+            "permissionDenied": "Insufficient permissions"
+        },
+        "sp": {
+            "description": "Manage simulated players and groups"
+        },
         "fail": {
             "onlyplayer": "Only players can use this command",
             "illegalOrigin": "Illegal command source",
@@ -162,7 +172,8 @@
             "lockUniqueId": "Lock UniqueId (prevents loss of connection to trident)"
         },
         "createGroup": {
-            "title": "Create SimulatedPlayer Group"
+            "title": "Create SimulatedPlayer Group",
+            "name": "SimulatedPlayer Group Name:"
         },
         "operateSp": {
             "spinfo": "SimulatedPlayer Info",

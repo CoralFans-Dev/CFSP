@@ -11,8 +11,8 @@ namespace coral_fans::cfsp::gui {
 
 void CreateGroupPage::sendTo(Player& player) {
     using ll::i18n_literals::operator""_tr;
-    auto form = ll::form::CustomForm("gui.managesp.title"_tr());
-    form.appendInput("name", "gui.creategroup.title"_tr());
+    auto form = ll::form::CustomForm("gui.createGroup.title"_tr());
+    form.appendInput("name", "gui.createGroup.name"_tr());
     form.sendTo(
         player,
         [self = shared_from_this()](

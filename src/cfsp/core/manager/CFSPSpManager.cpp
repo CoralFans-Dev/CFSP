@@ -75,12 +75,11 @@ std::string CFSPManager::listOfflineSp(const Player* player) {
     using ll::i18n_literals::operator""_tr;
     std::string res = "";
     if (!player) {
-        res = "manager.info.offlineCount"_tr(this->mOnlineSpMap.size());
+        res = "manager.info.offlineCount"_tr(this->mOfflineSpMap.size());
         for (auto cfsp : this->mOfflineSpMap)
             res += "manager.info.offlineSp"_tr(
                 cfsp.first,
-                base::utils::tryGetPlayerName(cfsp.second->mSaveData.ownerUuid),
-                spPosString(cfsp.second)
+                base::utils::tryGetPlayerName(cfsp.second->mSaveData.ownerUuid)
             );
         return res;
     }
@@ -88,10 +87,9 @@ std::string CFSPManager::listOfflineSp(const Player* player) {
     int  count = 0;
     for (auto cfsp : this->mOfflineSpMap)
         if (cfsp.second->mSaveData.ownerUuid == uuid || cfsp.second->mSaveData.permission.contains(uuid)) {
-            res += "manager.info.oflineSp"_tr(
+            res += "manager.info.offlineSp"_tr(
                 cfsp.first,
-                base::utils::tryGetPlayerName(cfsp.second->mSaveData.ownerUuid),
-                spPosString(cfsp.second)
+                base::utils::tryGetPlayerName(cfsp.second->mSaveData.ownerUuid)
             );
             count++;
         }
