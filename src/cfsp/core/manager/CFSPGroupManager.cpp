@@ -41,10 +41,9 @@ base::OperateResult CFSPManager::groupCreate(Player* player, std::string const& 
     if (!this->tryCreateDiretory(groupDir, gname))
         return base::OperateResult::error("manager.fail.includeIllegalChar"_tr());
     group::GroupData groupData;
-    groupData.name             = gname;
-    groupData.ownerUuid        = player ? player->getUuid().asString() : "";
-    groupData.publicPermission = 0;
-    auto group                 = std::make_shared<group::CFSPGroup>(groupData);
+    groupData.name      = gname;
+    groupData.ownerUuid = player ? player->getUuid().asString() : "";
+    auto group          = std::make_shared<group::CFSPGroup>(groupData);
     group->save();
     this->mGroupMap.emplace(gname, group);
 
@@ -90,7 +89,9 @@ base::OperateResult CFSPManager::groupDelete(Player* player, std::string const& 
     ll::command::CommandRegistrar::getInstance(false).removeSoftEnumValues("cfspGroup", {gname});
     this->mGroupMap.erase(it);
     try {
-        std::filesystem::remove_all(base::utils::getGroupDataDir() / reinterpret_cast<const char8_t*>(groupName.c_str()));
+        std::filesystem::remove_all(
+            base::utils::getGroupDataDir() / reinterpret_cast<const char8_t*>(groupName.c_str())
+        );
     } catch (...) {
         return base::OperateResult::error("manager.error.deleteFileFail"_tr());
     }

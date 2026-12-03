@@ -71,7 +71,8 @@ std::shared_ptr<SimPlayer> SimPlayer::create(
     saveData.ownerUuid       = uuid;
     saveData.lastSpawnerUuid = uuid;
 
-    const auto& gameType = player->getPlayerGameType();
+    const auto& gameType = player ? player->getPlayerGameType() : ll::service::getLevel()->getDefaultGameType();
+
     simPlayer->setPlayerGameType(gameType);
     saveData.mGameType = gameType;
 
