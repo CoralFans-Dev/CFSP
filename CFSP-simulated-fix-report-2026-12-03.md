@@ -91,17 +91,24 @@ CFSPDBG destroy t=1 rot=(1.1464444,-90) hitType=0 block=(1,102,0) facing=4 destr
 
 ### 1.5 坐标约定（feet / eye）实测
 
-`create` 的 `spawnPos` 用的是脚底坐标，不是眼部坐标。在 `onCreated` 传送**之前**打点（`sp p create probe 10 110 10 overworld`，半空中，无方块干扰）：
+**`create` 的 `spawnPos` 是脚底坐标，不是眼部坐标。** 在 `onCreated` 传送**之前**打点，主世界与地狱各建一个（半空/无遮挡，避免被游戏"顶出来"造成的假象）：
 
 ```text
-CFSPDBG aabb min=(10.2,110,10.2) max=(10.8,111.8,10.8) eye=(10.6,111.62,10.6)
-CFSPDBG onCreated name=SIM-probe requested=(10.5,110,10.5) feet=(10.5,110,10.5)
-        pos=(10.5,111.62001,10.5) head=(10.5,111.52001,10.5) dim=0 spDim=0
+# /sp p create pA 10 110 10 overworld
+CFSPDBG create name=SIM-pA requested=(10.5,110,10.5) feet=(10.5,110,10.5) pos=(10.5,111.62001,10.5)
+        head=(10.5,111.52001,10.5) aabbMin=(10.2,110,10.2) aabbMax=(10.8,111.8,10.8) dim=0 spDim=0
+
+# /sp p create pB 100 70 100 nether
+CFSPDBG create name=SIM-pB requested=(100.5,70,100.5) feet=(100.5,70,100.5) pos=(100.5,71.62001,100.5)
+        head=(100.5,71.52001,100.5) aabbMin=(100.2,70,100.2) aabbMax=(100.8,71.8,100.8) dim=1 spDim=1
 ```
 
-- `getFeetPos()` = 请求的 Y（110），`getAABB().min.y` 也 = 110 → 身体从 110 起算，**create 传入的就是脚底**。
-- 这个版本的 `Actor::getPosition()` 返回的是**眼位**（feet + 1.62，`mStateVectorComponent->mPos`），`getHeadPos()` = feet + 1.52。所以"直接拿 pos"若指 `getPosition()`，确实会拿到眼部坐标——但本次改动里没有任何地方用 `getPosition()`：创建/传送用命令传入的脚底坐标，展示/列表沿用原有的 `getFeetPos()`，朝向计算用 `getHeadPos()`（与 `lookAtOffSet` 的存法一致）。
-- 顺带确认：`teleport(pos, dim)` 的输入同样是脚底（地狱创建 Y=70、主世界 Y=99 都能对上），与 `tp()` 里的 `-1.62` 补偿前提一致。
+- `getFeetPos()` 与 `getAABB().min.y` 都等于请求的 Y（110 / 70）→ 身体从请求的 Y 起算，**create 传入的就是脚底**；地狱那次 `spDim=1`，说明是直接在目标维度创建，没有跨维度传送，也没有 1.62 偏移。
+- 这个版本的 `Actor::getPosition()` 返回的是**眼位**（feet + 1.62，`mStateVectorComponent->mPos`），`getHeadPos()` = feet + 1.52。所以"直接拿 pos"如果指 `getPosition()`，确实拿到的是眼部坐标——但本次改动没有任何地方用 `getPosition()`：
+  - 创建/传送用命令传入的脚底坐标（`/sp p create` 控制台参数、GUI 的 `getFeetPos()`、`getFeetPos()` 默认值）；
+  - 列表/信息沿用原有 `getFeetPos()`；
+  - 朝向用 `getHeadPos()`，与 `lookAtOffSet = pos - getHeadPos()` 的存法自洽（`reapplyLook` 用同一基准还原目标点）。
+- 顺带确认 `teleport(pos, dim)` 的输入同样是脚底（主世界 Y=99、地狱 Y=70 都能对上），与 `tp()` 里"跨维度 +1.62"补偿的前提一致。
 
 ---
 
