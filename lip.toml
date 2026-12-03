@@ -7,7 +7,8 @@ name = "CFSP"
 description = "CoralFans SimulatedPlayer."
 tags = [
     "platform:levilamina",
-    "type:mod"
+    "type:mod",
+    "technology"
 ]
 logo = "https://raw.githubusercontent.com/CoralFans-Dev/CoralFans-doc/refs/heads/main/docs/icon.png"
 
