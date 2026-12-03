@@ -97,7 +97,9 @@ std::shared_ptr<SimPlayer> SimPlayer::create(
     saveData.ownerUuid       = uuid;
     saveData.lastSpawnerUuid = uuid;
 
-    const auto& gameType = player->getPlayerGameType();
+    // create() is also reachable from the console, where there is no player to take the
+    // game mode (and the look direction) from.
+    GameType gameType = player ? player->getPlayerGameType() : GameType::Survival;
     simPlayer->setPlayerGameType(gameType);
     saveData.mGameType = gameType;
 
