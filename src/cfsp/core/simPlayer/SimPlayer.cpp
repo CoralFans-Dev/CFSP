@@ -5,18 +5,44 @@
 #include "cfsp/core/fix/CFSPFixManager.h"
 #include "ll/api/i18n/I18n.h"
 #include "ll/api/service/Bedrock.h"
+#include "mc/deps/core/math/Vec2.h"
 #include "mc/deps/core/math/Vec3.h"
+#include "mc/entity/components/ActorRotationComponent.h"
 #include "mc/server/SimulatedPlayer.h"
 #include "mc/server/sim/LookDuration.h"
+#include "mc/server/sim/VoidMoveIntent.h"
 #include "mc/world/Minecraft.h"
 #include "mc/world/level/Level.h"
 
 
 // #include "mc/world/actor/provider/ActorAttribute.h"
+#include <cmath>
 #include <optional>
+#include <variant>
 
 
 namespace coral_fans::cfsp::simulated_player {
+namespace {
+constexpr float kRadToDeg = 57.29577951308232f;
+
+// BDS rewrites the rotation of a SimulatedPlayer outside of our control and drops the
+// pitch every time: simulateLookAt() (and every gametest helper that reads the view)
+// only ever sees a yaw, so build/destroy/interact/attack fired horizontally. Writing the
+// rotation component ourselves is the only way to get a pitch in, and it has to be done
+// again on every tick (see reapplyLook and the tick hook in CFSPOperateHelper.cpp) and
+// right before every action.
+void applyLook(SimulatedPlayer& player, Vec3 const& pos) {
+    Vec3  d     = pos - player.getHeadPos();
+    float horiz = std::sqrt(d.x * d.x + d.z * d.z);
+    if (horiz < 1e-4f && std::abs(d.y) < 1e-4f) return; // looking at our own head
+    // Vanilla convention: +pitch looks down, yaw 0 faces south.
+    float pitch = -std::atan2(d.y, horiz) * kRadToDeg;
+    float yaw   = horiz >= 1e-4f ? std::atan2(-d.x, d.z) * kRadToDeg : static_cast<float>(player.getRotation().y);
+    player.mBuiltInComponents->mActorRotationComponent->mRot = Vec2{pitch, yaw};
+}
+} // namespace
+
+
 void SimPlayer::cancelTask() { base::Schedule::getInstance().getSchedule()->cancel(this->mTaskid); }
 
 void SimPlayer::cancelScript() { base::Schedule::getInstance().getSchedule()->cancel(this->mScriptid); }
@@ -186,7 +212,16 @@ base::OperateResult SimPlayer::lookAt(Vec3 const& pos) {
         return base::OperateResult::error("manager.fail.spIsDead"_tr());
     this->mSaveData.lookAtOffSet = pos - this->mSimPlayer->getHeadPos();
     this->mSimPlayer->simulateLookAt(pos, sim::LookDuration::Instant);
+    applyLook(*this->mSimPlayer, pos);
     return base::OperateResult::success("manager.success.operate"_tr());
+}
+
+void SimPlayer::reapplyLook() {
+    if (!this->mSimPlayer) return;
+    if (this->mSaveData.lookAtOffSet == Vec3{0, 0, 0}) return;
+    // A player that is walking faces where it walks.
+    if (!std::holds_alternative<::sim::VoidMoveIntent>(this->mSimPlayer->mSimulatedMovement->mType.get())) return;
+    applyLook(*this->mSimPlayer, this->mSimPlayer->getHeadPos() + this->mSaveData.lookAtOffSet);
 }
 
 base::OperateResult SimPlayer::lookAt(Direction direction) {
