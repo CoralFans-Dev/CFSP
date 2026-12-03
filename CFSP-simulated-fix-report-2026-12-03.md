@@ -7,7 +7,7 @@
   - `simulated-player-static-review.md`（静态审查，2026-12-03）
   - `CFSP-simulated-test-report-2026-12-03.md`（上一轮实测报告，2026-12-03）
 - **环境**：BDS 1.26.60.6 + LeviLamina 26.60.10，`D:\BedrockServer-2660-CFSP`，`simPlayerImpl = simulated`
-- **构建**：`xmake build -y` 通过（clang-cl，0 error）；部署 DLL SHA256 `c30814afef2b8e6cf7eb2152…`，与 `bin\CFSP\CFSP.dll` 一致，`sp version` 显示 Commit ID `0de55bf`
+- **构建**：`xmake build -y` 通过（clang-cl，0 error）；`sp version` 显示 Commit ID `0de55bf`（每次重建的 SHA256 会变，最后部署的是该提交的干净重建）
 - **结论**：上一轮报告里最严重的 **`lookat` 俯仰角失效（假人只能水平看）已修复并实测通过**；静态审查的 #1（创建位置/维度）、#2（注视保持）一并修复；#3（关服存档）实测确认自动存档会写入 simulated 假人的 NBT，仅剩注释与文档层面需要澄清，已更新。
 
 ---
@@ -88,6 +88,20 @@ CFSPDBG destroy t=1 rot=(1.1464444,-90) hitType=0 block=(1,102,0) facing=4 destr
 ### 1.4 创建位置：跨维度传送偏移
 
 `SimulatedPlayer::create` 被写死 `{0,0,0}` / 维度 0，随后 `onCreated` 里 `teleport(pos, dim)`。当 `dim != 0` 时这次传送跨维度，BDS 会把落点抬高 1.62 格（项目自己在 `SimPlayer::tp` 里已有 `-1.62` 补偿，但 `onCreated` 没有）。修复：把目标位置/维度直接交给驱动创建（`SpDriver::login` 新增 `LoginSpawn`），并给 `onCreated` 的跨维度分支补上同样的补偿（protocol 模式也受益）。
+
+### 1.5 坐标约定（feet / eye）实测
+
+`create` 的 `spawnPos` 用的是脚底坐标，不是眼部坐标。在 `onCreated` 传送**之前**打点（`sp p create probe 10 110 10 overworld`，半空中，无方块干扰）：
+
+```text
+CFSPDBG aabb min=(10.2,110,10.2) max=(10.8,111.8,10.8) eye=(10.6,111.62,10.6)
+CFSPDBG onCreated name=SIM-probe requested=(10.5,110,10.5) feet=(10.5,110,10.5)
+        pos=(10.5,111.62001,10.5) head=(10.5,111.52001,10.5) dim=0 spDim=0
+```
+
+- `getFeetPos()` = 请求的 Y（110），`getAABB().min.y` 也 = 110 → 身体从 110 起算，**create 传入的就是脚底**。
+- 这个版本的 `Actor::getPosition()` 返回的是**眼位**（feet + 1.62，`mStateVectorComponent->mPos`），`getHeadPos()` = feet + 1.52。所以"直接拿 pos"若指 `getPosition()`，确实会拿到眼部坐标——但本次改动里没有任何地方用 `getPosition()`：创建/传送用命令传入的脚底坐标，展示/列表沿用原有的 `getFeetPos()`，朝向计算用 `getHeadPos()`（与 `lookAtOffSet` 的存法一致）。
+- 顺带确认：`teleport(pos, dim)` 的输入同样是脚底（地狱创建 Y=70、主世界 Y=99 都能对上），与 `tp()` 里的 `-1.62` 补偿前提一致。
 
 ---
 
