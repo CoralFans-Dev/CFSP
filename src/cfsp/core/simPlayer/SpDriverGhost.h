@@ -16,8 +16,13 @@ public:
     void shutdown() override;
     void forgetPlayers() override;
 
-    bool login(std::string const& name, std::string const& xuid, std::optional<int64> uniqueId, LoginCallbacks callbacks)
-        override;
+    bool login(
+        std::string const&        name,
+        std::string const&        xuid,
+        std::optional<int64>      uniqueId,
+        std::optional<LoginSpawn> spawn,
+        LoginCallbacks            callbacks
+    ) override;
     void logout(std::string const& name, ServerPlayer* player) override;
 
     [[nodiscard]] bool        isSimPlayer(Player const& player) const override;

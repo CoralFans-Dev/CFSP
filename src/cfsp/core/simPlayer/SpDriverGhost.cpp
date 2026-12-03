@@ -40,8 +40,16 @@ void GhostDriver::shutdown() { ghosts().shutdown(); }
 void GhostDriver::forgetPlayers() { ghosts().forgetSessions(); }
 
 // The server assigns a real player's unique id itself, so uniqueId cannot be forced
-// here; the id stays stable across sessions through the player's own save data.
-bool GhostDriver::login(std::string const& name, std::string const& xuid, std::optional<int64>, LoginCallbacks callbacks) {
+// here; the id stays stable across sessions through the player's own save data. The
+// login flow brings the player in at the default spawn, so the caller's spawn is not
+// used: SimPlayer teleports it afterwards (with the cross-dimension compensation).
+bool GhostDriver::login(
+    std::string const& name,
+    std::string const& xuid,
+    std::optional<int64>,
+    std::optional<LoginSpawn>,
+    LoginCallbacks callbacks
+) {
     return ghosts().login(name, xuid, std::move(callbacks.onReady), std::move(callbacks.onLost)).ok;
 }
 

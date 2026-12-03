@@ -11,8 +11,15 @@ class SimulatedDriver final : public SpDriver {
 public:
     [[nodiscard]] config::SimPlayerImpl type() const noexcept override { return config::SimPlayerImpl::simulated; }
 
-    bool login(std::string const& name, std::string const& xuid, std::optional<int64> uniqueId, LoginCallbacks callbacks)
-        override;
+    void init() override;
+    void shutdown() override;
+    bool login(
+        std::string const&        name,
+        std::string const&        xuid,
+        std::optional<int64>      uniqueId,
+        std::optional<LoginSpawn> spawn,
+        LoginCallbacks            callbacks
+    ) override;
     void logout(std::string const& name, ServerPlayer* player) override;
 
     [[nodiscard]] bool        isSimPlayer(Player const& player) const override;
@@ -33,6 +40,7 @@ public:
     void stopMoving(ServerPlayer& player) override;
 
     void lookAt(ServerPlayer& player, Vec3 const& pos) override;
+    void keepLook(ServerPlayer& player, Vec3 const& pos) override;
     void moveTo(ServerPlayer& player, Vec3 const& pos, float speed) override;
     void navTo(ServerPlayer& player, Vec3 const& pos, float speed) override;
 

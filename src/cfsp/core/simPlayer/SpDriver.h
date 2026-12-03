@@ -5,6 +5,7 @@
 #include "ll/api/base/StdInt.h"
 #include "mc/deps/core/math/Vec3.h"
 #include "mc/world/level/BlockPos.h"
+#include "mc/world/level/dimension/DimensionType.h"
 
 #include <functional>
 #include <optional>
@@ -36,6 +37,13 @@ struct LoginCallbacks {
     std::function<void(ServerPlayer*)> onLost;
 };
 
+// Where a new player should appear. Only the drivers that can create a player at a place
+// use it; see SpDriver::login.
+struct LoginSpawn {
+    Vec3          pos;
+    DimensionType dim;
+};
+
 class SpDriver {
 public:
     virtual ~SpDriver() = default;
@@ -53,8 +61,16 @@ public:
 
     // Starts bringing the player online. Returns false if that could not even be
     // started; otherwise exactly one of the callbacks runs later (or right away).
-    virtual bool
-    login(std::string const& name, std::string const& xuid, std::optional<int64> uniqueId, LoginCallbacks callbacks) = 0;
+    // spawn is where a driver that can create the player at a place should put it, so
+    // that nothing has to teleport it afterwards (a cross-dimension teleport moves a
+    // player on BDS, see SimPlayer::tp). Drivers that cannot use it may ignore it.
+    virtual bool login(
+        std::string const&        name,
+        std::string const&        xuid,
+        std::optional<int64>      uniqueId,
+        std::optional<LoginSpawn> spawn,
+        LoginCallbacks            callbacks
+    ) = 0;
 
     // Takes the player offline. Works while the login is still in progress
     // (player == nullptr). No callback runs.
@@ -83,7 +99,13 @@ public:
     virtual void stopInteracting(ServerPlayer& player) = 0;
     virtual void stopMoving(ServerPlayer& player)      = 0;
 
-    virtual void lookAt(ServerPlayer& player, Vec3 const& pos)             = 0;
+    virtual void lookAt(ServerPlayer& player, Vec3 const& pos) = 0;
+    // Points the head at pos again, without starting anything new. lookAt is enough for a
+    // real player behind a fake connection (its rotation is kept), but BDS rewrites a
+    // SimulatedPlayer's rotation outside of our control and drops the pitch, so that
+    // driver re-applies it on every tick and before anything that reads the player's
+    // view. The default does nothing.
+    virtual void keepLook(ServerPlayer&, Vec3 const&) {}
     virtual void moveTo(ServerPlayer& player, Vec3 const& pos, float speed) = 0;
     virtual void navTo(ServerPlayer& player, Vec3 const& pos, float speed)  = 0;
 

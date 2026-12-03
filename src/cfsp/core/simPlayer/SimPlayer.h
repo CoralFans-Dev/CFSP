@@ -78,6 +78,9 @@ public:
     CFSP_API base::OperateResult respawn();
     CFSP_API base::OperateResult lookAt(Vec3 const& pos);
     CFSP_API base::OperateResult lookAt(Direction direction);
+    // Re-applies mSaveData.lookAtOffSet; the driver calls it every tick and every
+    // look-dependent operation calls it before acting (see SimPlayer.cpp).
+    void     reapplyLook();
     CFSP_API base::OperateResult info();
 
 public:

@@ -67,6 +67,7 @@ std::shared_ptr<SimPlayer> SimPlayer::create(
         spname,
         xuid,
         std::nullopt,
+        driver::LoginSpawn{pos, dim},
         {
             .onReady =
                 [weak = std::weak_ptr(cfsp), pos, dim, lockUniqueId, lookDir](ServerPlayer& sp) {
@@ -93,8 +94,14 @@ void SimPlayer::onCreated(
     if (auto key = driver::current().storageKey(sp); !key.empty()) this->mSaveData.storageKey = key;
     this->mDataDir             = base::utils::getSimplayerDataDir();
 
-    sp.teleport(pos, dim);
-    sp.setRespawnPosition(BlockPos{pos}, dim);
+    // A driver that can create the player at the target already did, so this is a
+    // same-dimension teleport and only corrects a small drift. A driver that cannot
+    // (protocol) brings the player in at the default spawn, and BDS moves a player
+    // 1.62 blocks up on a cross-dimension teleport (see tp()); compensate for that.
+    Vec3 target = pos;
+    if (static_cast<int>(dim) != static_cast<int>(sp.getDimensionId())) target.y -= 1.62f;
+    sp.teleport(target, dim);
+    sp.setRespawnPosition(BlockPos{target}, dim);
 
     if (lockUniqueId) this->mSaveData.uniqueId = sp.getOrCreateUniqueID().rawID;
     sp.setPlayerGameType(this->mSaveData.mGameType);
@@ -114,6 +121,7 @@ base::OperateResult SimPlayer::spawn(std::optional<const Player*> player) {
         this->mSaveData.name,
         this->mSaveData.xuid,
         this->mSaveData.uniqueId,
+        std::nullopt,
         {
             .onReady =
                 [weak = this->weak_from_this()](ServerPlayer& sp) {
@@ -137,8 +145,8 @@ base::OperateResult SimPlayer::spawn(std::optional<const Player*> player) {
 }
 
 void SimPlayer::onSpawned(ServerPlayer& sp) {
-    this->mSimPlayer  = &sp;
-    this->mConnecting = false;
+    this->mSimPlayer           = &sp;
+    this->mConnecting          = false;
     this->mDataDir    = base::utils::getSimplayerDataDir();
     // A driver that keeps no server-side copy reports "", which must not wipe the key a
     // previous protocol-mode session left: forgetUnlockedIdentity() still needs it.
@@ -212,8 +220,13 @@ void SimPlayer::onServerStopping() {
     if (base::Schedule::getInstance().getSchedule()->isRunning(this->mScriptid)) this->cancelScript();
     // The player itself can no longer be serialized here (the main loop has ended and
     // Player::save crashes), but data.json can still be written: it is what makes the
-    // fake player come back on the next start, with its identity and storage key. Its
-    // inventory / position live in the server's own copy of the player.
+    // fake player come back on the next start, with its identity and storage key.
+    // The last NBT of a protocol-mode player lives in the server's own copy of it, which
+    // this does not touch. A simulated player has no such copy (see storageKey), so its
+    // NBT is only as fresh as the last save before this point: /stop saves every fake
+    // player first (CFSPSaveHelperHook2), and a normal autosave saves one through
+    // CFSPSaveHelperHook. Anything that kills the server without either of those loses
+    // what changed since the last save, which is expected for this implementation.
     this->saveData(false);
     this->mSimPlayer  = nullptr;
     this->mConnecting = false;
@@ -260,6 +273,16 @@ base::OperateResult SimPlayer::lookAt(Vec3 const& pos) {
     this->mSaveData.lookAtOffSet = pos - this->mSimPlayer->getHeadPos();
     driver::current().lookAt(*this->mSimPlayer, pos);
     return base::OperateResult::success("manager.success.operate"_tr());
+}
+
+// A SimulatedPlayer only keeps its yaw: BDS rewrites its rotation outside of our control
+// and drops the pitch. Point the head at the saved place again, so that what the player
+// was told to look at stays applied (and so that traceRay/attack/interact, which fire
+// along the view, actually go where the player is looking).
+void SimPlayer::reapplyLook() {
+    if (!this->mSimPlayer) return;
+    if (this->mSaveData.lookAtOffSet == Vec3{0, 0, 0}) return;
+    driver::current().keepLook(*this->mSimPlayer, this->mSimPlayer->getHeadPos() + this->mSaveData.lookAtOffSet);
 }
 
 base::OperateResult SimPlayer::lookAt(Direction direction) {
