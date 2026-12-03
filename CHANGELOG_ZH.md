@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
++ 修复了 `sp addmanager`/`sp rmmanager`/`sp p perm`/`sp g perm` 目标为离线或不存在的玩家时崩服的bug
++ 修复了新建假人组的公共权限未初始化（随机值）的bug
++ 修复了已有部分权限时 `permpublic ... all true` 无法开启全部权限的bug
++ 修复了 `sp g info` 与 `sp g invinfo` 功能错位的bug
++ 修复了控制台 `sp list p` 离线假人数量错误及列表输出缺少换行的bug
++ 修复了 times 大于等于2时攻击/放置/交互/跳跃/丢弃/丢弃背包少执行一次的bug
++ 修复了缺失或错误的翻译键与占位符
++ `sp p info` 与 `sp list p` 现在统一显示脚底坐标
+
+### Notice
+
++ 旧版本创建的假人组可能带有随机的公共权限，管理员应检查已有假人组，可使用 `sp g permpublic <组> all false` 撤销后再按需重新授权
+
 ## [26.60.0] - 2026-11.14
 
 ### Added

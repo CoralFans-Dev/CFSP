@@ -175,8 +175,8 @@ void ComandManager::registerGroupComand() {
             {"despawn", 2},
             {"respawn", 3},
             {"stop",    4},
-            {"info",    6},
-            {"invinfo", 7}
+            {"info",    5},
+            {"invinfo", 6}
     }
     );
     this->command->runtimeOverload()
@@ -609,8 +609,10 @@ void ComandManager::registerGroupComand() {
             auto player = this->tryGetPlayer(origin);
             if (!player.has_value()) return output.error("command.fail.illegalOrigin"_tr());
             auto targetPlayer = self["targetPlayer"].get<ll::command::ParamKind::Player>().results(origin);
-            if (targetPlayer.size() > 1) output.error("manager.fail.targetNotSingle"_tr());
-            if (targetPlayer.data->data()[0]->isSimulatedPlayer()) return output.error("manager.fail.targetIsSp"_tr());
+            if (targetPlayer.size() == 0) return output.error("manager.fail.targetPlayerNotFound"_tr());
+            if (targetPlayer.size() > 1) return output.error("manager.fail.targetNotSingle"_tr());
+            if (targetPlayer.data->data()[0]->isSimulatedPlayer())
+                return output.error("manager.fail.targetIsSp"_tr());
             auto index = self["permType"].get<ll::command::ParamKind::Enum>().index;
             uint perm;
             if (index == (uint64)-1) perm = (uint)-1;

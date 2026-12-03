@@ -150,7 +150,7 @@ void ComandManager::registerSpComand() {
             if (!self["type"].has_value())
                 return output.success(
                     manager::CFSPManager::getInstance().listOnlineSp(player.value())
-                    + manager::CFSPManager::getInstance().listOfflineSp(player.value())
+                    + "\n" + manager::CFSPManager::getInstance().listOfflineSp(player.value())
                 );
             switch (self["type"].get<ll::command::ParamKind::Enum>().index) {
             case 0:
@@ -652,6 +652,7 @@ void ComandManager::registerSpComand() {
             auto player = this->tryGetPlayer(origin);
             if (!player.has_value()) return output.error("command.fail.illegalOrigin"_tr());
             auto targetPlayer = self["targetPlayer"].get<ll::command::ParamKind::Player>().results(origin);
+            if (targetPlayer.size() == 0) return output.error("manager.fail.targetPlayerNotFound"_tr());
             if (targetPlayer.size() > 1) return output.error("manager.fail.targetNotSingle"_tr());
             if (targetPlayer.data->data()[0]->isSimulatedPlayer()) return output.error("manager.fail.targetIsSp"_tr());
             auto index = self["permType"].get<ll::command::ParamKind::Enum>().index;

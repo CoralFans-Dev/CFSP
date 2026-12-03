@@ -41,9 +41,10 @@ base::OperateResult CFSPManager::groupCreate(Player* player, std::string const& 
     if (!this->tryCreateDiretory(groupDir, gname))
         return base::OperateResult::error("manager.fail.includeIllegalChar"_tr());
     group::GroupData groupData;
-    groupData.name      = gname;
-    groupData.ownerUuid = player ? player->getUuid().asString() : "";
-    auto group          = std::make_shared<group::CFSPGroup>(groupData);
+    groupData.name             = gname;
+    groupData.ownerUuid        = player ? player->getUuid().asString() : "";
+    groupData.publicPermission = 0;
+    auto group                 = std::make_shared<group::CFSPGroup>(groupData);
     group->save();
     this->mGroupMap.emplace(gname, group);
 
@@ -111,7 +112,8 @@ base::OperateResult CFSPManager::groupAddSp(Player* player, std::string const& g
         && (!it->second->hasPermission(player, group::GroupPermission::AddSp)
             || !spIt->second->hasPermission(player, simulated_player::SimPlayerPermission::BeAddedToGroup)))
         return base::OperateResult::error("manager.fail.permissionDenied"_tr());
-    it->second->mData.splist.emplace(spname);
+    if (!it->second->mData.splist.emplace(spname).second)
+        return base::OperateResult::error("manager.fail.spAlreadyInGroup"_tr());
     it->second->save();
     return base::OperateResult::success("manager.success.operate"_tr());
 }

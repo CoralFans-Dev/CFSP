@@ -165,7 +165,7 @@ base::OperateResult SimPlayer::info() {
          + "\n  ";
     if (this->mSimPlayer) {
         res += "manager.info.spPos"_tr() + base::utils::getDimName(this->mSimPlayer->getDimensionId()) + " "
-             + this->mSimPlayer->getPosition().toString() + "\n  ";
+             + this->mSimPlayer->getFeetPos().toString() + "\n  ";
         res += "manager.info.spRespawnpos"_tr()
              + base::utils::getDimName(this->mSimPlayer->mPlayerRespawnPoint->mDimension->mValue) + " "
              + this->mSimPlayer->mPlayerRespawnPoint->mPlayerPosition->toString() + "\n  ";

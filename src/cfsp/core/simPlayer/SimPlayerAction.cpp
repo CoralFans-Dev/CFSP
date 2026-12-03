@@ -27,7 +27,7 @@ base::OperateResult SimPlayer::attack(int times, int interval) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
         this->mSimPlayer->simulateAttack();
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -61,7 +61,7 @@ base::OperateResult SimPlayer::build(int times, int interval) {
             );
             helper::CFSPHelperManager::getInstance().buildMutex = false;
         }
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -79,7 +79,7 @@ base::OperateResult SimPlayer::interact(int times, int interval) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
         this->mSimPlayer->simulateInteract();
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -97,7 +97,7 @@ base::OperateResult SimPlayer::jump(int times, int interval) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
         this->mSimPlayer->simulateJump();
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -116,15 +116,13 @@ base::OperateResult SimPlayer::use(int _long, int times, int interval) {
         base::Schedule::getInstance().getSchedule()->add(1, [_long, times, interval, this](unsigned long long t) {
             if (!this->mSimPlayer) [[unlikely]]
                 return false;
-            if (!_long && t >= (unsigned long long)interval) {
-                this->mSimPlayer->simulateUseItem();
-                return true;
-            }
-            auto index = t % (interval + _long);
+            auto period = static_cast<unsigned long long>(interval) + _long;
+            // Without a hold duration, wait once and then keep holding until stopped.
+            auto index = _long ? t % period : t;
             if (t && !index) {
                 // simPlayer->simulateStopUsingItem();
                 this->mSimPlayer->releaseUsingItem();
-                return (t / (interval + _long)) != (unsigned long long)times;
+                return !times || t / period < static_cast<unsigned long long>(times);
             }
             if (index >= (unsigned long long)interval) this->mSimPlayer->simulateUseItem();
             return true;
@@ -146,24 +144,12 @@ base::OperateResult SimPlayer::destroy(int _long, int times, int interval) {
         base::Schedule::getInstance().getSchedule()->add(1, [_long, times, interval, this](unsigned long long t) {
             if (!this->mSimPlayer) [[unlikely]]
                 return false;
-            if (!_long && t >= (unsigned long long)interval) {
-                auto hit =
-                    this->mSimPlayer
-                        ->traceRay(5.25f, true, true, [](const class BlockSource&, const class Block& block, bool) {
-                            return !block.mBlockType->mMaterial->mLiquid;
-                        });
-                if (hit.mType == HitResultType::Tile)
-                    this->mSimPlayer->simulateDestroyBlock(
-                        hit.mBlock,
-                        static_cast<ScriptModuleMinecraft::ScriptFacing>(hit.mFacing)
-                    );
-                else if (this->mSimPlayer->mDestroyingBlock) this->mSimPlayer->simulateStopDestroyingBlock();
-                return true;
-            }
-            auto index = t % (interval + _long);
+            auto period = static_cast<unsigned long long>(interval) + _long;
+            // Without a hold duration, wait once and then keep holding until stopped.
+            auto index = _long ? t % period : t;
             if (t && !index) {
                 this->mSimPlayer->simulateStopDestroyingBlock();
-                return t / (interval + _long) != (unsigned long long)times;
+                return !times || t / period < static_cast<unsigned long long>(times);
             }
             if (index >= (unsigned long long)interval) {
                 auto hit =
