@@ -1,7 +1,8 @@
 #include "CFSPFixManager.h"
+#include "cfsp/core/simPlayer/SpDriver.h"
 #include "ll/api/memory/Hook.h"
 #include "mc/network/packet/MobEquipmentPacket.h"
-#include "mc/server/SimulatedPlayer.h"
+#include "mc/server/ServerPlayer.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/PlayerInventory.h"
 
@@ -12,11 +13,13 @@
 
 
 namespace coral_fans::cfsp::fix {
+// A fake player is a plain ServerPlayer on both builds; on a client build the local
+// player is one too, so the driver lookup below is what picks the fake ones out.
 LL_TYPE_INSTANCE_HOOK(
     CFSPHandItemFixHook1,
     ll::memory::HookPriority::Normal,
-    SimulatedPlayer,
-    &SimulatedPlayer::inventoryChanged,
+    ServerPlayer,
+    &ServerPlayer::inventoryChanged,
     void,
     Container&       container,
     int              slot,
@@ -31,7 +34,7 @@ LL_TYPE_INSTANCE_HOOK(
         return origin(container, slot, oldItem, newItem, forceBalanced);
 #endif
     origin(container, slot, oldItem, newItem, forceBalanced);
-    if (this->isSimulatedPlayer()) {
+    if (simulated_player::driver::current().isSimPlayer(*this)) {
         if (slot == 0 && oldItem.getTypeName() != newItem.getTypeName()) {
             MobEquipmentPacketPayload payload(this->getRuntimeID(), newItem, 0, 0, mInventory->mSelectedContainerId);
             MobEquipmentPacket(payload).sendToClients(); // fix::更新主手
@@ -42,8 +45,8 @@ LL_TYPE_INSTANCE_HOOK(
 LL_TYPE_INSTANCE_HOOK(
     CFSPHandItemFixHook2,
     ll::memory::HookPriority::Normal,
-    SimulatedPlayer,
-    &SimulatedPlayer::$setOffhandSlot,
+    ServerPlayer,
+    &ServerPlayer::$setOffhandSlot,
     void,
     ItemStack const& item
 ) {
@@ -53,7 +56,7 @@ LL_TYPE_INSTANCE_HOOK(
         || std::this_thread::get_id() != ll::service::getServerInstance()->mServerInstanceThread->get_id())
         return origin(item);
 #endif
-    if (this->isSimulatedPlayer()) {
+    if (simulated_player::driver::current().isSimPlayer(*this)) {
         if (this->getOffhandSlot().getTypeName() != item.getTypeName()) {
             MobEquipmentPacketPayload payload(this->getRuntimeID(), item, 1, 0, ContainerID::Offhand);
             MobEquipmentPacket(payload).sendToClients(); // fix::更新副手

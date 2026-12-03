@@ -2,6 +2,7 @@
 #include "cfsp/core/fix/CFSPFixManager.h"
 #include "cfsp/core/helper/CFSPHelperManager.h"
 #include "cfsp/core/manager/CFSPManager.h"
+#include "cfsp/core/simPlayer/SpDriver.h"
 #include "ll/api/event/EventBus.h"
 #include "ll/api/event/command/ServerCommandRegisterEvent.h"
 #include "ll/api/event/server/ServerStartedEvent.h"
@@ -22,7 +23,18 @@ CFSP& CFSP::getInstance() {
 }
 
 bool CFSP::load() {
-    if (!manager::CFSPManager::getInstance().init()) return false;
+    auto& spManager = manager::CFSPManager::getInstance();
+    if (!spManager.init()) return false;
+    // How fake players get into the world is picked once, here (config.simPlayerImpl,
+    // see SpDriver.h). On a client build either way only does something inside a
+    // single-player world, where the integrated server is.
+    auto& driver = simulated_player::driver::select(spManager.getConfig().simPlayerImpl);
+    driver.init();
+    if (driver.type() == config::SimPlayerImpl::simulated)
+        getSelf().getLogger().warn(
+            "simPlayerImpl is \"simulated\": fake players are Mojang SimulatedPlayers. Behavior packs that iterate "
+            "world.getPlayers() may crash the server with them; switch to \"protocol\" if that happens."
+        );
     // load i18n
     if (!ll::i18n::getInstance().load(getSelf().getLangDir())) getSelf().getLogger().error("Failed to load I18n");
 
@@ -35,12 +47,21 @@ bool CFSP::load() {
             if (manager.getAutoJoin()) manager.autoJoin();
         }
     );
+    // The server removes every player itself while it stops; let go of the fake
+    // players so nothing touches one that is being torn down. Nothing is saved here:
+    // the main loop has ended and saving a player then crashes.
+    ll::event::EventBus::getInstance().emplaceListener<ll::event::server::ServerStoppingEvent>(
+        [](auto&&) {
+            auto& manager = manager::CFSPManager::getInstance();
+            manager.onServerStopping();
 #ifdef LL_PLAT_C
-    ll::event::EventBus::getInstance().emplaceListener<ll::event::server::ServerStoppingEvent>([](auto&&) {
-        manager::CFSPManager::getInstance().saveSps();
-        manager::CFSPManager::getInstance().clear();
-    });
+            // A client leaves and enters single-player worlds without unloading the
+            // mod, so the next world starts from an empty map.
+            manager.clear();
 #endif
+        },
+        ll::event::EventPriority::High
+    );
     return true;
 }
 
@@ -55,10 +76,23 @@ bool CFSP::enable() {
     return true;
 }
 
-bool CFSP::disable() { return true; }
+bool CFSP::disable() {
+#ifdef LL_PLAT_C
+    // Leaving a single-player world disables the mod (it is only unloaded when the game
+    // exits). Persist the fake players' bookkeeping and let go of them here too, so the
+    // next world does not start from stale state even if no stopping event arrives.
+    // Nothing that touches a player is allowed: the world is going away.
+    auto& manager = manager::CFSPManager::getInstance();
+    manager.onServerStopping();
+    manager.clear();
+    simulated_player::driver::current().forgetPlayers();
+#endif
+    return true;
+}
 
 bool CFSP::unload() {
     manager::CFSPManager::getInstance().unload();
+    simulated_player::driver::current().shutdown();
     helper::CFSPHelperManager::getInstance().SimPlayerHelperHook(false);
     fix::CFSPFixManager::getInstance().cfspBugFixHook(false);
     return true;

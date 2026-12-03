@@ -39,7 +39,7 @@ target("CFSP") -- Change this to your mod name.
         )
         set_toolchains("clang-cl")
     end
-    add_defines("NOMINMAX", "UNICODE", "CFSPEXP")
+    add_defines("NOMINMAX", "UNICODE", "CFSPEXP", "_HAS_CXX23")
     add_defines("CF_VERSION=\"$(shell git describe --tags --abbrev=0 --always)\"")
     add_defines("COMMITID=\"$(shell git rev-parse HEAD)\"")
     add_files("src/**.cpp")

@@ -37,11 +37,12 @@ bool shouldDespawn(const std::string& spname) {
     return false;
 }
 
+// Fake players are plain ServerPlayers on both builds.
 LL_TYPE_INSTANCE_HOOK(
     CFSPAutoFuncHelperHook,
     ll::memory::HookPriority::Normal,
-    SimulatedPlayer,
-    &SimulatedPlayer::$die,
+    ServerPlayer,
+    &ServerPlayer::$die,
     void,
     ActorDamageSource const& source
 ) {

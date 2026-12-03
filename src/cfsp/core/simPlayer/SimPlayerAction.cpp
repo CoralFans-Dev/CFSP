@@ -1,6 +1,7 @@
 #include "SimPlayer.h"
 #include "cfsp/base/Schedule.h"
 #include "cfsp/core/helper/CFSPHelperManager.h"
+#include "cfsp/core/simPlayer/SpDriver.h"
 #include "ll/api/i18n/I18n.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/PlayerInventory.h"
@@ -26,8 +27,9 @@ base::OperateResult SimPlayer::attack(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
-        this->mSimPlayer->simulateAttack();
-        return !times || t < (unsigned long long)times - 1;
+        this->reapplyLook();
+        driver::current().attack(*this->mSimPlayer);
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -44,10 +46,12 @@ base::OperateResult SimPlayer::build(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
+        this->reapplyLook();
         const auto& hit =
-            this->mSimPlayer->traceRay(5.25f, true, true, [](const class BlockSource&, const class Block& block, bool) {
-                return !block.mBlockType->mMaterial->mLiquid;
-            });
+            this->mSimPlayer
+                ->traceRay(5.25f, false, true, [](const class BlockSource&, const class Block& block, bool) {
+                    return !block.mBlockType->mMaterial->mLiquid;
+                });
         if (hit.mType == HitResultType::Tile) {
             helper::CFSPHelperManager::getInstance().buildMutex = true;
             [[maybe_unused]] InteractionResult tem              = this->mSimPlayer->mGameMode->useItemOn(
@@ -61,7 +65,7 @@ base::OperateResult SimPlayer::build(int times, int interval) {
             );
             helper::CFSPHelperManager::getInstance().buildMutex = false;
         }
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -78,8 +82,9 @@ base::OperateResult SimPlayer::interact(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
-        this->mSimPlayer->simulateInteract();
-        return !times || t < (unsigned long long)times - 1;
+        this->reapplyLook();
+        driver::current().interact(*this->mSimPlayer);
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -96,8 +101,8 @@ base::OperateResult SimPlayer::jump(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
-        this->mSimPlayer->simulateJump();
-        return !times || t < (unsigned long long)times - 1;
+        driver::current().jump(*this->mSimPlayer);
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -116,17 +121,18 @@ base::OperateResult SimPlayer::use(int _long, int times, int interval) {
         base::Schedule::getInstance().getSchedule()->add(1, [_long, times, interval, this](unsigned long long t) {
             if (!this->mSimPlayer) [[unlikely]]
                 return false;
-            if (!_long && t >= (unsigned long long)interval) {
-                this->mSimPlayer->simulateUseItem();
-                return true;
-            }
-            auto index = t % (interval + _long);
+            auto period = static_cast<unsigned long long>(interval) + _long;
+            // Without a hold duration, wait once and then keep holding until stopped.
+            auto index = _long ? t % period : t;
             if (t && !index) {
                 // simPlayer->simulateStopUsingItem();
                 this->mSimPlayer->releaseUsingItem();
-                return (t / (interval + _long)) != (unsigned long long)times;
+                return !times || t / period < static_cast<unsigned long long>(times);
             }
-            if (index >= (unsigned long long)interval) this->mSimPlayer->simulateUseItem();
+            if (index >= (unsigned long long)interval) {
+                this->reapplyLook();
+                driver::current().useItem(*this->mSimPlayer);
+            }
             return true;
         });
     return base::OperateResult::success("manager.success.operate"_tr());
@@ -146,37 +152,23 @@ base::OperateResult SimPlayer::destroy(int _long, int times, int interval) {
         base::Schedule::getInstance().getSchedule()->add(1, [_long, times, interval, this](unsigned long long t) {
             if (!this->mSimPlayer) [[unlikely]]
                 return false;
-            if (!_long && t >= (unsigned long long)interval) {
-                auto hit =
-                    this->mSimPlayer
-                        ->traceRay(5.25f, true, true, [](const class BlockSource&, const class Block& block, bool) {
-                            return !block.mBlockType->mMaterial->mLiquid;
-                        });
-                if (hit.mType == HitResultType::Tile)
-                    this->mSimPlayer->simulateDestroyBlock(
-                        hit.mBlock,
-                        static_cast<ScriptModuleMinecraft::ScriptFacing>(hit.mFacing)
-                    );
-                else if (this->mSimPlayer->mDestroyingBlock) this->mSimPlayer->simulateStopDestroyingBlock();
-                return true;
-            }
-            auto index = t % (interval + _long);
+            auto period = static_cast<unsigned long long>(interval) + _long;
+            // Without a hold duration, wait once and then keep holding until stopped.
+            auto index = _long ? t % period : t;
             if (t && !index) {
-                this->mSimPlayer->simulateStopDestroyingBlock();
-                return t / (interval + _long) != (unsigned long long)times;
+                driver::current().stopDestroyingBlock(*this->mSimPlayer);
+                return !times || t / period < static_cast<unsigned long long>(times);
             }
             if (index >= (unsigned long long)interval) {
+                this->reapplyLook();
                 auto hit =
                     this->mSimPlayer
-                        ->traceRay(5.25f, true, true, [](const class BlockSource&, const class Block& block, bool) {
+                        ->traceRay(5.25f, false, true, [](const class BlockSource&, const class Block& block, bool) {
                             return !block.mBlockType->mMaterial->mLiquid;
                         });
                 if (hit.mType == HitResultType::Tile)
-                    this->mSimPlayer->simulateDestroyBlock(
-                        hit.mBlock,
-                        static_cast<ScriptModuleMinecraft::ScriptFacing>(hit.mFacing)
-                    );
-                else if (this->mSimPlayer->mDestroyingBlock) this->mSimPlayer->simulateStopDestroyingBlock();
+                    driver::current().destroyBlock(*this->mSimPlayer, hit.mBlock, static_cast<uchar>(hit.mFacing));
+                else if (this->mSimPlayer->mDestroyingBlock) driver::current().stopDestroyingBlock(*this->mSimPlayer);
             }
             return true;
         });

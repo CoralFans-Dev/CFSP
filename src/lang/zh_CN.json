@@ -36,8 +36,8 @@
             "funcUnabled": "该功能未启用",
             "permissionDenied": "您的权限不足",
             "spHasExisted": "已存在同名假人",
-            "tooManyOnline": "总在线假人已达上限",
-            "tooManyOnlinePerPlayer": "您可上线的假人已达上限",
+            "tooManyOnline": "总在线假人已达上限（{}）",
+            "tooManyOnlinePerPlayer": "您可上线的假人已达上限（{}）",
             "tooManyOwnSp": "您可拥有的假人已达上限",
             "tooManyOwnGroup": "您可拥有的假人组已达上限",
             "groupHasExisted": "已存在同名假人组",
@@ -45,6 +45,8 @@
             "spNotExisted": "假人不存在",
             "spHasOffline": "假人已处于离线状态",
             "spIsAlive": "假人并非死亡状态",
+            "failToRespawn": "假人重生失败",
+            "includeIllegalChar": "名称包含非法字符",
             "notEmpty": "删除假人失败，{}背包不为空\n如需强制删除请在指令后添加字段\"true\"",
             "failToSave": "保存NBT失败",
             "faileToSetFlying": "设置飞行状态失败",
@@ -54,9 +56,11 @@
             "spIsBusy": "假人正忙",
             "runcmd": "假人执行命令出错",
             "selectNoFound": "假人背包中没有该物品",
-            "speedSmallerThan0": "速度应不小于0",
+            "speedSmallerThan0": "速度应大于0",
             "groupNotExisted": "假人组不存在",
             "spNotExistedInGroup": "假人组中没有该假人",
+            "spAlreadyInGroup": "假人已在组中",
+            "targetPlayerNotFound": "未找到匹配的在线玩家",
             "targetNotSingle": "目标对象不为一",
             "targetHasHadPerm": "目标已有该权限",
             "targetNotHavePerm": "目标没有该权限",
@@ -74,7 +78,7 @@
         "info": {
             "onlineCount": "在线假人数量：{}",
             "offlineCount": "离线假人数量：{}",
-            "groupCount": "假人组数量：{}",
+            "groupCount": "假人组数量：{}\n",
             "onlineCountPerplayer": "您在线的假人数量：{}",
             "offlineCountPerplayer": "您离线的假人数量：{}",
             "onlineSp": "\n名称: {}  所有者：{}  坐标: {}",
@@ -94,6 +98,12 @@
         }
     },
     "command": {
+        "error": {
+            "permissionDenied": "您的权限不足"
+        },
+        "sp": {
+            "description": "管理假人和假人组"
+        },
         "fail": {
             "onlyplayer": "仅玩家可以使用此命令",
             "illegalOrigin": "非法的命令来源",
@@ -114,7 +124,7 @@
             "operate": "选择操作 :",
             "interval": "操作间隔/gt (最小值为1, 小于1时默认为1)",
             "times": "操作次数/gt (当值为0时, 循环操作; 小于0时默认为0)",
-            "long": "操作时长/gt (当值为0时, 持续操作; 小于0时默认为0",
+            "long": "操作时长/gt (当值为0时, 持续操作; 小于0时默认为0)",
             "intError": "整数解析错误",
             "speed": "移动速度/b",
             "floatError": "浮点数解析错误"
@@ -162,7 +172,8 @@
             "lockUniqueId": "是否锁定UniqueId (锁定之后不会丢失与三叉戟的联系)"
         },
         "createGroup": {
-            "title": "创建假人组"
+            "title": "创建假人组",
+            "name": "假人组名称："
         },
         "operateSp": {
             "spinfo": "假人信息",

@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
++ Fixed server crashes when `sp addmanager`/`sp rmmanager`/`sp p perm`/`sp g perm` target an offline or non-existent player
++ Fixed newly created groups getting an uninitialized (random) public permission
++ Fixed `permpublic ... all true` not granting all permissions when some were already granted
++ Fixed `sp g info` / `sp g invinfo` being swapped
++ Fixed the offline simulatedPlayer count in `sp list p` from the console, and missing line breaks in list output
++ Fixed actions with `times` >= 2 (attack/build/interact/jump/drop/dropinv) running one time fewer than requested
++ Fixed missing/incorrect translation keys and placeholders
++ `sp p info` and `sp list p` now both show feet position
++ Fixed `sp p lookat` only turning a fake player horizontally in `simulated` mode: BDS drops the pitch of a SimulatedPlayer's rotation, so build/destroy/interact/attack always fired along the eye height. The look direction is now applied every tick and right before every action
++ Fixed a fake player created in another dimension being placed 1.62 blocks above the requested position, and briefly appearing at the world spawn first (both implementations)
++ Fixed `build`/`destroy` block rays being blocked by entities: a player or mob standing in the line of sight no longer swallows the placement or the mining
++ Fixed `attack`/`interact` in `simulated` mode going through the gametest helpers, which ignored the player's vertical look
+
+### Notice
+
++ Groups created by older versions may carry random public permissions. Administrators should review existing groups, revoke with `sp g permpublic <group> all false`, then re-grant as needed.
+
 ## [26.60.0] - 2026-11.14
 
 ### Added

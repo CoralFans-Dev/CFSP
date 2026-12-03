@@ -14,6 +14,7 @@ public:
 
 class CFSPFixManager {
 public:
+    // Set by the SimulatedPlayer driver (SpDriverSim.cpp) while it creates a player.
     bool createSpMutex = false;
 
 public:

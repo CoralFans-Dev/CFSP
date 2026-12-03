@@ -8,7 +8,7 @@
 namespace coral_fans::cfsp::manager {
 bool CFSPManager::isAllowed(const Player* player) {
     if (!player) return true;
-    if (player->isSimulatedPlayer()) [[unlikely]]
+    if (simulated_player::driver::current().isSimPlayer(*player)) [[unlikely]]
         return false;
     switch (this->mConfig.listType) {
     case coral_fans::cfsp::config::ListType::disabled:
@@ -314,22 +314,23 @@ base::OperateResult CFSPManager::spPerm(
             auto permIt = it->second->mSaveData.permission.find(targetUUid.value());
             if (permIt == it->second->mSaveData.permission.end())
                 it->second->mSaveData.permission[targetUUid.value()] = perm;
-            else if (permIt->second & perm) return base::OperateResult::error("manager.fail.targetHasHadPerm"_tr());
+            else if ((permIt->second & perm) == perm)
+                return base::OperateResult::error("manager.fail.targetHasHadPerm"_tr());
             else it->second->mSaveData.permission[targetUUid.value()] |= perm;
         } else {
             auto permIt = it->second->mSaveData.permission.find(targetUUid.value());
-            if (permIt == it->second->mSaveData.permission.end() || !(permIt->second & perm))
+            if (permIt == it->second->mSaveData.permission.end() || (permIt->second & perm) == 0)
                 return base::OperateResult::error("manager.fail.targetNotHavePerm"_tr());
             permIt->second &= ~perm;
             if (permIt->second == 0) it->second->mSaveData.permission.erase(permIt);
         }
     } else {
         if (enable) {
-            if (it->second->mSaveData.publicPermission & perm)
+            if ((it->second->mSaveData.publicPermission & perm) == perm)
                 return base::OperateResult::error("manager.fail.targetHasHadPerm"_tr());
             it->second->mSaveData.publicPermission |= perm;
         } else {
-            if (!(it->second->mSaveData.publicPermission & perm))
+            if ((it->second->mSaveData.publicPermission & perm) == 0)
                 return base::OperateResult::error("manager.fail.targetNotHavePerm"_tr());
             it->second->mSaveData.publicPermission &= ~perm;
         }
@@ -359,11 +360,12 @@ base::OperateResult CFSPManager::groupPerm(
         if (enable) {
             auto permIt = it->second->mData.permission.find(targetUUid.value());
             if (permIt == it->second->mData.permission.end()) it->second->mData.permission[targetUUid.value()] = perm;
-            else if (permIt->second & perm) return base::OperateResult::error("manager.fail.targetHasHadPerm"_tr());
+            else if ((permIt->second & perm) == perm)
+                return base::OperateResult::error("manager.fail.targetHasHadPerm"_tr());
             else it->second->mData.permission[targetUUid.value()] |= perm;
         } else {
             auto permIt = it->second->mData.permission.find(targetUUid.value());
-            if (permIt == it->second->mData.permission.end() || !(permIt->second & perm))
+            if (permIt == it->second->mData.permission.end() || (permIt->second & perm) == 0)
                 return base::OperateResult::error("manager.fail.targetNotHavePerm"_tr());
             permIt->second &= ~perm;
             if (permIt->second == 0) it->second->mData.permission.erase(permIt);
@@ -371,11 +373,11 @@ base::OperateResult CFSPManager::groupPerm(
     } else {
         if (enable) {
 
-            if (it->second->mData.publicPermission & perm)
+            if ((it->second->mData.publicPermission & perm) == perm)
                 return base::OperateResult::error("manager.fail.targetHasHadPerm"_tr());
             it->second->mData.publicPermission |= perm;
         } else {
-            if (!(it->second->mData.publicPermission & perm))
+            if ((it->second->mData.publicPermission & perm) == 0)
                 return base::OperateResult::error("manager.fail.targetNotHavePerm"_tr());
             it->second->mData.publicPermission &= ~perm;
         }
