@@ -62,8 +62,7 @@ std::shared_ptr<SimPlayer> SimPlayer::create(
         return nullptr;
 
     simPlayer->teleport(pos, dim);
-    simPlayer->mPlayerRespawnPoint->mPlayerPosition = pos;
-    simPlayer->mPlayerRespawnPoint->mDimension      = dim;
+    simPlayer->setRespawnPosition(BlockPos{pos}, dim);
 
     SimPlayerSaveData saveData;
     saveData.name = spname;
@@ -112,8 +111,7 @@ base::OperateResult SimPlayer::spawn(std::optional<const Player*> player) {
         return base::OperateResult::error("manager.error.failedtocreate"_tr());
     this->loadSpNbt();
     this->mSimPlayer->teleport(this->mSimPlayer->getFeetPos(), this->mSimPlayer->getDimensionId());
-    this->mSimPlayer->mPlayerRespawnPoint->mPlayerPosition = this->mSimPlayer->getFeetPos();
-    this->mSimPlayer->mPlayerRespawnPoint->mDimension      = this->mSimPlayer->getDimensionId();
+    this->mSimPlayer->setRespawnPosition(BlockPos{this->mSimPlayer->getFeetPos()}, this->mSimPlayer->getDimensionId());
     this->lookAt(this->mSimPlayer->getHeadPos() + this->mSaveData.lookAtOffSet);
     if (player.has_value())
         this->mSaveData.lastSpawnerUuid = player.value() ? player.value()->getUuid().asString() : "";
