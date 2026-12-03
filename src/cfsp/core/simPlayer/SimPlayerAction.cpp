@@ -93,19 +93,11 @@ base::OperateResult SimPlayer::interact(int times, int interval) {
         // Same reason as attack: the gametest helper reads the engine's view, which has
         // lost the pitch, so trace and interact here instead.
         this->reapplyLook();
-        // A downward look starts the ray inside the player's own AABB, so ask for actors
-        // first (a mob or another player may be what is being used) and fall back to a
-        // block-only ray when that is all the player hits. Without the fallback nothing
-        // happened at all while looking at anything below the eyes.
         auto hit = this->mSimPlayer->traceRay(5.0f, true, true);
         if (hit.mType == HitResultType::Entity) {
-            if (auto* target = hit.getEntity(); target && target != this->mSimPlayer) {
+            if (auto* target = hit.getEntity(); target && target != this->mSimPlayer)
                 this->mSimPlayer->interact(*target, Vec3::ZERO(), HandSlot::Mainhand);
-                return !times || t < static_cast<unsigned long long>(times);
-            }
-        }
-        if (hit.mType != HitResultType::Tile) hit = this->mSimPlayer->traceRay(5.0f, false, true);
-        if (hit.mType == HitResultType::Tile) {
+        } else if (hit.mType == HitResultType::Tile) {
             BlockPos pos = hit.mBlock;
             this->mSimPlayer->getDimensionBlockSource()
                 .getBlock(pos)
