@@ -62,8 +62,7 @@ std::shared_ptr<SimPlayer> SimPlayer::create(
         return nullptr;
 
     simPlayer->teleport(pos, dim);
-    simPlayer->mPlayerRespawnPoint->mPlayerPosition = pos;
-    simPlayer->mPlayerRespawnPoint->mDimension      = dim;
+    simPlayer->setRespawnPosition(BlockPos{pos}, dim);
 
     SimPlayerSaveData saveData;
     saveData.name = spname;
@@ -72,7 +71,8 @@ std::shared_ptr<SimPlayer> SimPlayer::create(
     saveData.ownerUuid       = uuid;
     saveData.lastSpawnerUuid = uuid;
 
-    const auto& gameType = player->getPlayerGameType();
+    const auto& gameType = player ? player->getPlayerGameType() : ll::service::getLevel()->getDefaultGameType();
+
     simPlayer->setPlayerGameType(gameType);
     saveData.mGameType = gameType;
 
@@ -112,8 +112,7 @@ base::OperateResult SimPlayer::spawn(std::optional<const Player*> player) {
         return base::OperateResult::error("manager.error.failedtocreate"_tr());
     this->loadSpNbt();
     this->mSimPlayer->teleport(this->mSimPlayer->getFeetPos(), this->mSimPlayer->getDimensionId());
-    this->mSimPlayer->mPlayerRespawnPoint->mPlayerPosition = this->mSimPlayer->getFeetPos();
-    this->mSimPlayer->mPlayerRespawnPoint->mDimension      = this->mSimPlayer->getDimensionId();
+    this->mSimPlayer->setRespawnPosition(BlockPos{this->mSimPlayer->getFeetPos()}, this->mSimPlayer->getDimensionId());
     this->lookAt(this->mSimPlayer->getHeadPos() + this->mSaveData.lookAtOffSet);
     if (player.has_value())
         this->mSaveData.lastSpawnerUuid = player.value() ? player.value()->getUuid().asString() : "";
@@ -167,7 +166,7 @@ base::OperateResult SimPlayer::info() {
          + "\n  ";
     if (this->mSimPlayer) {
         res += "manager.info.spPos"_tr() + base::utils::getDimName(this->mSimPlayer->getDimensionId()) + " "
-             + this->mSimPlayer->getPosition().toString() + "\n  ";
+             + this->mSimPlayer->getFeetPos().toString() + "\n  ";
         res += "manager.info.spRespawnpos"_tr()
              + base::utils::getDimName(this->mSimPlayer->mPlayerRespawnPoint->mDimension->mValue) + " "
              + this->mSimPlayer->mPlayerRespawnPoint->mPlayerPosition->toString() + "\n  ";

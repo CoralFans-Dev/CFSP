@@ -27,7 +27,7 @@ base::OperateResult SimPlayer::attack(int times, int interval) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
         this->mSimPlayer->simulateAttack();
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -61,7 +61,7 @@ base::OperateResult SimPlayer::build(int times, int interval) {
             );
             helper::CFSPHelperManager::getInstance().buildMutex = false;
         }
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -79,7 +79,7 @@ base::OperateResult SimPlayer::interact(int times, int interval) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
         this->mSimPlayer->simulateInteract();
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
@@ -97,7 +97,7 @@ base::OperateResult SimPlayer::jump(int times, int interval) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
         this->mSimPlayer->simulateJump();
-        return !times || t < (unsigned long long)times - 1;
+        return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
 }
