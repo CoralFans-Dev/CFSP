@@ -56,9 +56,6 @@ LL_TYPE_INSTANCE_HOOK(
             std::get<::sim::ContinuousLookAtPositionIntent>(this->mLookAtIntent->mType.get()).mPosition =
                 glm::vec3(pos.x, pos.y, pos.z);
         } else cfsp.value()->lookAt(pos);
-        // The intent above only turns the yaw: BDS drops the pitch of a SimulatedPlayer,
-        // so write the rotation ourselves again after the engine's own update.
-        cfsp.value()->reapplyLook();
     }
     return ori;
 }

@@ -17,9 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 + 修复了 times 大于等于2时攻击/放置/交互/跳跃/丢弃/丢弃背包少执行一次的bug
 + 修复了缺失或错误的翻译键与占位符
 + `sp p info` 与 `sp list p` 现在统一显示脚底坐标
-+ 修复了 `sp p lookat` 只能水平转向的bug：BDS 会丢弃 SimulatedPlayer 旋转中的俯仰角，导致放置/挖掘/交互/攻击始终沿眼睛高度水平方向执行。现在每 tick 以及每个动作执行前都会重新应用朝向
-+ 修复了放置/挖掘的方块射线被实体挡住的问题：视线上的玩家或生物不会再吞掉放置或挖掘
-+ 修复了攻击/交互走 gametest 接口、忽略玩家垂直朝向的问题
 
 ### Notice
 

@@ -2,8 +2,6 @@
 #include "cfsp/base/Schedule.h"
 #include "cfsp/core/helper/CFSPHelperManager.h"
 #include "ll/api/i18n/I18n.h"
-#include "mc/deps/shared_types/legacy/actor/ActorDamageCause.h"
-#include "mc/world/actor/ActorHurtResult.h"
 #include "mc/world/actor/player/Inventory.h"
 #include "mc/world/actor/player/PlayerInventory.h"
 #include "mc/world/gamemode/GameMode.h"
@@ -28,16 +26,7 @@ base::OperateResult SimPlayer::attack(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
-        // The gametest helper ignores the player's vertical look and reports success even
-        // when it did nothing; trace and attack directly, the way a real client would.
-        this->reapplyLook();
-        if (this->mSimPlayer->isAlive()) {
-            auto hit = this->mSimPlayer->traceRay(this->mSimPlayer->isCreative() ? 5.0f : 3.0f, true, true);
-            if (hit.mType == HitResultType::Entity) {
-                if (auto* target = hit.getEntity(); target && target != this->mSimPlayer)
-                    this->mSimPlayer->attack(*target, SharedTypes::Legacy::ActorDamageCause::EntityAttack);
-            }
-        }
+        this->mSimPlayer->simulateAttack();
         return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
@@ -55,9 +44,8 @@ base::OperateResult SimPlayer::build(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
-        this->reapplyLook();
         const auto& hit =
-            this->mSimPlayer->traceRay(5.25f, false, true, [](const class BlockSource&, const class Block& block, bool) {
+            this->mSimPlayer->traceRay(5.25f, true, true, [](const class BlockSource&, const class Block& block, bool) {
                 return !block.mBlockType->mMaterial->mLiquid;
             });
         if (hit.mType == HitResultType::Tile) {
@@ -90,19 +78,7 @@ base::OperateResult SimPlayer::interact(int times, int interval) {
     this->mTaskid = base::Schedule::getInstance().getSchedule()->add(interval, [times, this](unsigned long long t) {
         if (!this->mSimPlayer) [[unlikely]]
             return false;
-        // Same reason as attack: the gametest helper reads the engine's view, which has
-        // lost the pitch, so trace and interact here instead.
-        this->reapplyLook();
-        auto hit = this->mSimPlayer->traceRay(5.0f, true, true);
-        if (hit.mType == HitResultType::Entity) {
-            if (auto* target = hit.getEntity(); target && target != this->mSimPlayer)
-                this->mSimPlayer->interact(*target, Vec3::ZERO(), HandSlot::Mainhand);
-        } else if (hit.mType == HitResultType::Tile) {
-            BlockPos pos = hit.mBlock;
-            this->mSimPlayer->getDimensionBlockSource()
-                .getBlock(pos)
-                .use(*this->mSimPlayer, pos, static_cast<uchar>(hit.mFacing), HandSlot::Mainhand, std::nullopt);
-        }
+        this->mSimPlayer->simulateInteract();
         return !times || t < static_cast<unsigned long long>(times);
     });
     return base::OperateResult::success("manager.success.operate"_tr());
@@ -148,10 +124,7 @@ base::OperateResult SimPlayer::use(int _long, int times, int interval) {
                 this->mSimPlayer->releaseUsingItem();
                 return !times || t / period < static_cast<unsigned long long>(times);
             }
-            if (index >= (unsigned long long)interval) {
-                this->reapplyLook();
-                this->mSimPlayer->simulateUseItem();
-            }
+            if (index >= (unsigned long long)interval) this->mSimPlayer->simulateUseItem();
             return true;
         });
     return base::OperateResult::success("manager.success.operate"_tr());
@@ -179,10 +152,9 @@ base::OperateResult SimPlayer::destroy(int _long, int times, int interval) {
                 return !times || t / period < static_cast<unsigned long long>(times);
             }
             if (index >= (unsigned long long)interval) {
-                this->reapplyLook();
                 auto hit =
                     this->mSimPlayer
-                        ->traceRay(5.25f, false, true, [](const class BlockSource&, const class Block& block, bool) {
+                        ->traceRay(5.25f, true, true, [](const class BlockSource&, const class Block& block, bool) {
                             return !block.mBlockType->mMaterial->mLiquid;
                         });
                 if (hit.mType == HitResultType::Tile)

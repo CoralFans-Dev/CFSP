@@ -17,9 +17,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 + Fixed actions with `times` >= 2 (attack/build/interact/jump/drop/dropinv) running one time fewer than requested
 + Fixed missing/incorrect translation keys and placeholders
 + `sp p info` and `sp list p` now both show feet position
-+ Fixed `sp p lookat` only turning a fake player horizontally: BDS drops the pitch of a SimulatedPlayer's rotation, so build/destroy/interact/attack always fired along the eye height. The look direction is now applied every tick and right before every action
-+ Fixed `build`/`destroy` block rays being blocked by entities: a player or mob standing in the line of sight no longer swallows the placement or the mining
-+ Fixed `attack`/`interact` going through the gametest helpers, which ignored the player's vertical look
 
 ### Notice
 

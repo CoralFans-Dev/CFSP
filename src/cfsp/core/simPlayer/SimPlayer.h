@@ -52,9 +52,6 @@ public:
     CFSP_API base::OperateResult respawn();
     CFSP_API base::OperateResult lookAt(Vec3 const& pos);
     CFSP_API base::OperateResult lookAt(Direction direction);
-    // Re-applies mSaveData.lookAtOffSet after BDS has rewritten the rotation of a
-    // SimulatedPlayer: the tick hook and every look-dependent operation call it.
-    CFSP_API void reapplyLook();
     CFSP_API base::OperateResult info();
 
 public:
